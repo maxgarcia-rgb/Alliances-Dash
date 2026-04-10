@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StackAdapt · Alliances Intelligence</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#090d13;color:#dde1ec;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:13px;line-height:1.6;min-height:100vh}
+a{color:inherit;text-decoration:none}
+
+/* ── LAYOUT ── */
+.shell{display:flex;min-height:100vh}
+.sidebar{width:210px;flex-shrink:0;background:#0d1119;border-right:1px solid rgba(255,255,255,0.06);display:flex;flex-direction:column;position:fixed;top:0;left:0;bottom:0;z-index:100;overflow-y:auto}
+.main{margin-left:210px;flex:1;display:flex;flex-direction:column}
+
+/* ── SIDEBAR ── */
+.sb-logo{padding:24px 20px 18px;border-bottom:1px solid rgba(255,255,255,0.06)}
+.sb-mark{display:flex;align-items:center;gap:9px;margin-bottom:5px}
+.sb-dot{width:28px;height:28px;border-radius:7px;background:linear-gradient(135deg,#3b6ef8,#7c3aed);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:#fff;flex-shrink:0;font-family:monospace}
+.sb-name{font-size:14px;font-weight:700;color:#fff;letter-spacing:-0.01em}
+.sb-sub{font-size:10px;color:#4a5268;letter-spacing:0.08em;text-transform:uppercase;font-family:monospace}
+.sb-group{padding:14px 12px 6px}
+.sb-glabel{font-size:9px;letter-spacing:0.12em;text-transform:uppercase;color:#2e3347;padding:0 8px;margin-bottom:5px;font-family:monospace}
+.sb-item{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:7px;cursor:pointer;color:#4a5268;font-size:12px;font-weight:500;border:none;background:transparent;width:100%;text-align:left;transition:all .15s}
+.sb-item:hover{background:rgba(255,255,255,0.04);color:#9aa5c0}
+.sb-item.active{background:#141b28;color:#fff;position:relative}
+.sb-item.active::before{content:'';position:absolute;left:0;top:50%;transform:translateY(-50%);width:3px;height:18px;border-radius:0 2px 2px 0;background:#3b6ef8}
+.sb-num{font-family:monospace;font-size:9px;color:#2e3347;width:14px;text-align:right;flex-shrink:0}
+.sb-item.active .sb-num{color:#3b6ef8}
+.sb-footer{margin-top:auto;padding:14px 20px;border-top:1px solid rgba(255,255,255,0.06);font-family:monospace;font-size:9px;color:#2e3347;line-height:1.8}
+
+/* ── TOPBAR ── */
+.topbar{height:52px;background:rgba(9,13,19,0.9);backdrop-filter:blur(10px);border-bottom:1px solid rgba(255,255,255,0.05);display:flex;align-items:center;justify-content:space-between;padding:0 28px;position:sticky;top:0;z-index:50}
+.topbar-title{font-size:13px;font-weight:600;color:#fff}
+.badges{display:flex;gap:7px}
+.badge{padding:3px 9px;border-radius:20px;font-size:10px;font-family:monospace;font-weight:500}
+.b-blue{background:rgba(59,110,248,0.12);color:#93b4fd;border:1px solid rgba(59,110,248,0.2)}
+.b-green{background:rgba(34,197,94,0.1);color:#86efac;border:1px solid rgba(34,197,94,0.18)}
+.b-amber{background:rgba(245,158,11,0.1);color:#fcd34d;border:1px solid rgba(245,158,11,0.18)}
+
+/* ── PANELS ── */
+.panel{display:none;padding:28px 28px 48px;animation:up .22s ease}
+.panel.active{display:block}
+@keyframes up{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+/* ── PANEL HEADER ── */
+.ph-eye{font-size:9px;letter-spacing:0.15em;text-transform:uppercase;color:#3b6ef8;margin-bottom:7px;display:flex;align-items:center;gap:8px;font-family:monospace}
+.ph-eye::before{content:'';width:18px;height:1px;background:#3b6ef8}
+.ph-title{font-size:26px;font-weight:800;color:#fff;line-height:1.1;margin-bottom:8px;letter-spacing:-0.02em}
+.ph-title em{font-style:normal;color:#3b6ef8}
+.ph-desc{font-size:12px;color:#4a5268;max-width:660px;line-height:1.7;margin-bottom:24px}
+
+/* ── KPI CARDS ── */
+.kpi-row{display:grid;gap:12px;margin-bottom:14px}
+.k4{grid-template-columns:repeat(4,1fr)}
+.k3{grid-template-columns:repeat(3,1fr)}
+.k2{grid-template-columns:repeat(2,1fr)}
+.kpi{background:#0d1119;border:1px solid rgba(255,255,255,0.06);border-radius:10px;padding:18px 20px;position:relative;overflow:hidden;transition:border-color .2s,transform .2s}
+.kpi:hover{border-color:rgba(255,255,255,0.1);transform:translateY(-1px)}
+.kpi-bar{position:absolute;top:0;left:0;right:0;height:2px;border-radius:10px 10px 0 0}
+.kb-blue{background:#3b6ef8}.kb-green{background:#22c55e}.kb-amber{background:#f59e0b}.kb-purple{background:#a855f7}.kb-teal{background:#2dd4bf}.kb-red{background:#ef4444}
+.kpi-lbl{font-size:9px;letter-spacing:0.1em;text-transform:uppercase;color:#4a5268;margin-bottom:10px;font-family:monospace}
+.kpi-val{font-size:28px;font-weight:800;color:#fff;line-height:1;margin-bottom:6px;letter-spacing:-0.02em}
+.kpi-sub{font-size:11px;color:#4a5268}
+.kpi-delta{display:inline-flex;align-items:center;gap:3px;font-size:10px;font-weight:600;font-family:monospace;padding:2px 7px;border-radius:4px;margin-top:6px}
+.up{background:rgba(34,197,94,.1);color:#22c55e}.dn{background:rgba(239,68,68,.1);color:#ef4444}.nt{background:rgba(59,110,248,.1);color:#93b4fd}
+
+/* ── CARDS ── */
+.cg{display:grid;gap:14px;margin-bottom:14px}
+.c1{grid-template-columns:1fr}.c2{grid-template-columns:1fr 1fr}.c32{grid-template-columns:3fr 2fr}.c23{grid-template-columns:2fr 3fr}
+.card{background:#0d1119;border:1px solid rgba(255,255,255,0.06);border-radius:10px;padding:20px}
+.card-title{font-size:13px;font-weight:700;color:#fff;margin-bottom:3px}
+.card-sub{font-size:9px;color:#4a5268;letter-spacing:0.05em;margin-bottom:16px;font-family:monospace}
+
+/* ── TABLES ── */
+.dt{width:100%;border-collapse:collapse;font-size:11px}
+.dt th{font-family:monospace;font-size:9px;letter-spacing:0.08em;text-transform:uppercase;color:#4a5268;padding:7px 10px;border-bottom:1px solid rgba(255,255,255,0.05);text-align:left;white-space:nowrap}
+.dt th.r,.dt td.r{text-align:right}
+.dt td{padding:8px 10px;border-bottom:1px solid rgba(255,255,255,0.025);color:#9aa5c0;vertical-align:middle}
+.dt tr:last-child td{border-bottom:none}
+.dt tr:hover td{background:rgba(255,255,255,0.015)}
+.dt td.m{font-family:monospace}
+.dt td.hi{color:#93b4fd;font-family:monospace;font-weight:600}
+.dt td.go{color:#86efac;font-family:monospace}
+.dt td.wa{color:#fcd34d;font-family:monospace}
+.dt td.ba{color:#f87171;font-family:monospace}
+.dt tr.feat td{background:rgba(59,110,248,0.04)}
+.dt tr.feat td:first-child{color:#fff;font-weight:600}
+
+/* ── INSIGHT BOXES ── */
+.ins-row{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}
+.ins-row.two{grid-template-columns:repeat(2,1fr)}
+.ins{background:#0d1119;border:1px solid rgba(255,255,255,0.06);border-radius:10px;padding:16px}
+.ins-icon{font-size:18px;margin-bottom:9px}
+.ins-title{font-size:12px;font-weight:700;color:#fff;margin-bottom:5px}
+.ins-body{font-size:11px;color:#4a5268;line-height:1.65}
+.ins-body strong{color:#9aa5c0}
+
+/* ── ALERTS ── */
+.alert{border-radius:8px;padding:11px 14px;font-size:11px;line-height:1.6;margin-bottom:14px}
+.al-green{background:rgba(34,197,94,.06);border:1px solid rgba(34,197,94,.18);color:#4a5268}
+.al-green strong{color:#22c55e}
+.al-amber{background:rgba(245,158,11,.06);border:1px solid rgba(245,158,11,.18);color:#4a5268}
+.al-amber strong{color:#f59e0b}
+.al-red{background:rgba(239,68,68,.06);border:1px solid rgba(239,68,68,.18);color:#4a5268}
+.al-red strong{color:#ef4444}
+.al-blue{background:rgba(59,110,248,.06);border:1px solid rgba(59,110,248,.18);color:#4a5268}
+.al-blue strong{color:#93b4fd}
+
+/* ── HEATMAP ── */
+.hm-wrap{margin-top:18px}
+.hm-hrow{display:grid;grid-template-columns:120px repeat(5,1fr);gap:3px;margin-bottom:2px}
+.hm-h{font-family:monospace;font-size:9px;color:#4a5268;text-align:center;padding:5px 3px;letter-spacing:0.05em;text-transform:uppercase}
+.hm-row{display:grid;grid-template-columns:120px repeat(5,1fr);gap:3px;margin-bottom:3px}
+.hm-lbl{font-size:11px;color:#4a5268;display:flex;align-items:center;font-weight:500}
+.hm-cell{border-radius:6px;padding:10px 6px;text-align:center;transition:transform .15s;cursor:default}
+.hm-cell:hover{transform:scale(1.05);z-index:2;position:relative}
+.hm-pct{display:block;font-size:14px;font-weight:800;line-height:1;margin-bottom:3px}
+.hm-n{display:block;font-size:9px;font-family:monospace}
+
+/* ── INT SWITCHER ── */
+.int-bar{display:flex;gap:6px;margin-bottom:18px;flex-wrap:wrap}
+.int-btn{padding:5px 13px;border-radius:6px;border:1px solid rgba(255,255,255,0.06);background:transparent;color:#4a5268;font-family:monospace;font-size:10px;letter-spacing:0.06em;text-transform:uppercase;cursor:pointer;transition:all .15s}
+.int-btn:hover{border-color:rgba(255,255,255,0.1);color:#9aa5c0}
+.int-btn.active{background:#3b6ef8;border-color:#3b6ef8;color:#fff}
+.int-panel{display:none}.int-panel.active{display:block;animation:up .2s ease}
+
+/* ── FUNNEL ── */
+.funnel{display:flex;align-items:center;margin:14px 0}
+.fn-step{flex:1;background:#141b28;border:1px solid rgba(255,255,255,0.06);border-radius:8px;padding:14px 10px;text-align:center}
+.fn-val{font-size:24px;font-weight:800;line-height:1;margin-bottom:3px}
+.fn-lbl{font-size:10px;color:#4a5268;font-family:monospace}
+.fn-arr{color:#2e3347;padding:0 5px;font-size:14px;flex-shrink:0}
+
+/* ── SVG CHARTS ── */
+.chart-wrap{width:100%;overflow:hidden}
+svg text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}
+
+/* ── CHURN BARS ── */
+.cr-rows{padding:6px 0}
+.cr{display:flex;align-items:center;gap:9px;padding:5px 0;border-bottom:1px solid rgba(255,255,255,0.03)}
+.cr:last-child{border-bottom:none}
+.cr-q{font-family:monospace;font-size:10px;color:#4a5268;width:58px;flex-shrink:0}
+.cr-bar{flex:1;height:4px;background:rgba(255,255,255,0.06);border-radius:2px}
+.cr-fill{height:4px;border-radius:2px}
+.cr-n{font-family:monospace;font-size:10px;width:26px;text-align:right;flex-shrink:0}
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar{width:3px;height:3px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.08);border-radius:2px}
+
+@media(max-width:800px){
+  .sidebar{display:none}.main{margin-left:0}
+  .k4,.k3{grid-template-columns:1fr 1fr}
+  .c2,.c32,.c23{grid-template-columns:1fr}
+  .ins-row{grid-template-columns:1fr}
+}
+
+/* ── HELP SYSTEM ── */
+.help-btn{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);color:#4a5268;font-size:10px;font-weight:700;cursor:pointer;margin-left:7px;flex-shrink:0;transition:all .15s;vertical-align:middle;font-family:monospace;line-height:1;padding:0}
+.help-btn:hover{background:rgba(59,110,248,0.15);border-color:#3b6ef8;color:#93b4fd}
+.help-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:200;opacity:0;pointer-events:none;transition:opacity .25s;backdrop-filter:blur(3px)}
+.help-overlay.open{opacity:1;pointer-events:all}
+.help-drawer{position:fixed;top:0;right:0;bottom:0;width:400px;max-width:92vw;background:#0d1119;border-left:1px solid rgba(255,255,255,0.08);z-index:201;transform:translateX(100%);transition:transform .28s cubic-bezier(.4,0,.2,1);display:flex;flex-direction:column;overflow:hidden}
+.help-drawer.open{transform:translateX(0)}
+.help-drawer-top{padding:20px 24px 16px;border-bottom:1px solid rgba(255,255,255,0.06);display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-shrink:0}
+.help-drawer-title{font-size:15px;font-weight:700;color:#fff;line-height:1.3}
+.help-close{width:28px;height:28px;border-radius:6px;background:rgba(255,255,255,0.06);border:none;color:#4a5268;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .15s}
+.help-close:hover{background:rgba(255,255,255,0.1);color:#fff}
+.help-drawer-body{padding:20px 24px;overflow-y:auto;flex:1}
+.help-drawer-body p{font-size:12px;color:#6b7a96;line-height:1.75;margin-bottom:14px;white-space:pre-wrap}
+.help-tip{background:rgba(59,110,248,0.07);border:1px solid rgba(59,110,248,0.18);border-radius:8px;padding:12px 14px;margin-top:4px}
+.help-tip-label{font-size:9px;letter-spacing:0.1em;text-transform:uppercase;color:#3b6ef8;font-family:monospace;margin-bottom:5px;font-weight:600}
+.help-tip-text{font-size:12px;color:#6b7a96;line-height:1.6}
+.help-tag{display:inline-flex;align-items:center;gap:5px;font-size:9px;letter-spacing:0.08em;text-transform:uppercase;color:#4a5268;font-family:monospace;margin-bottom:14px}
+.help-tag::before{content:'';width:12px;height:1px;background:#4a5268}
+</style>
+</head>
+<body>
+<div class="shell">
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="sb-logo">
+    <div class="sb-mark">
+      <div class="sb-dot">SA</div>
+      <span class="sb-name">StackAdapt</span>
+    </div>
+    <div class="sb-sub">Alliances Intelligence</div>
+  </div>
+  <div class="sb-group">
+    <div class="sb-glabel">Analysis</div>
+    <button class="sb-item active" onclick="nav('overview',this)"><span class="sb-num">01</span>Overview</button>
+    <button class="sb-item" onclick="nav('tiers',this)"><span class="sb-num">02</span>Brand Tiers</button>
+    <button class="sb-item" onclick="nav('activation',this)"><span class="sb-num">03</span>Pre/Post Activation</button>
+    <button class="sb-item" onclick="nav('branddirect',this)"><span class="sb-num">04</span>Brand Direct Depth</button>
+    <button class="sb-item" onclick="nav('influenced',this)"><span class="sb-num">05</span>Influenced GAS</button>
+    <button class="sb-item" onclick="nav('scorecards',this)"><span class="sb-num">06</span>Integration Scorecards</button>
+    <button class="sb-item" onclick="nav('churn',this)"><span class="sb-num">07</span>Churn Signal</button>
+  </div>
+  <div class="sb-footer">Data: Q1 2023 – Q4 2025<br>Hub · Shopify · Snowflake · Klaviyo<br>Built with Claude · Anthropic</div>
+</aside>
+
+<!-- MAIN -->
+<main class="main">
+<div class="topbar">
+  <span class="topbar-title" id="tbtitle">01 — Overview</span>
+  <div class="badges">
+    <span class="badge b-blue">Q4 2025</span>
+    <span class="badge b-green">4 Integrations</span>
+    <span class="badge b-amber">2023–2025</span>
+  </div>
+</div>
+
+<!-- ══ 01 OVERVIEW ══════════════════════════════════════════ -->
+<div class="panel active" id="p-overview">
+  <div class="ph-eye">Executive summary</div>
+  <div class="ph-title">Alliances are a <em>growth compounding lever</em>,<br>not just a sourcing channel</div>
+  <div class="ph-desc">Integration-attached accounts retain better, expand faster, and spend more. With only 7.3% company attach rate today, the upside is material. Q4 2025 across Hubspot, Shopify, Snowflake and Klaviyo.</div>
+
+  <div class="kpi-row k4">
+    <div class="kpi"><div class="kpi-bar kb-blue"></div><div class="kpi-lbl">Total GAS · Q4 2025<button class="help-btn" onclick="openHelp('gas')">?</button></div><div class="kpi-val">$282M</div><div class="kpi-sub">2,769 active companies</div><div class="kpi-delta up">↑ vs $268M Q4 2024</div></div>
+    <div class="kpi"><div class="kpi-bar kb-green"></div><div class="kpi-lbl">Integration Revenue<button class="help-btn" onclick="openHelp('int-rev')">?</button></div><div class="kpi-val">$12.8M</div><div class="kpi-sub">Gross · pre-dedup</div><div class="kpi-delta up">↑ from $4.9M Q4 2024</div></div>
+    <div class="kpi"><div class="kpi-bar kb-amber"></div><div class="kpi-lbl">Alliance-Influenced GAS<button class="help-btn" onclick="openHelp('influenced-gas')">?</button></div><div class="kpi-val">15.2%</div><div class="kpi-sub">$42.8M of total GAS</div><div class="kpi-delta up">↑ from 8.3% Q4 2024</div></div>
+    <div class="kpi"><div class="kpi-bar kb-purple"></div><div class="kpi-lbl">Company Attach Rate<button class="help-btn" onclick="openHelp('attach-rate')">?</button></div><div class="kpi-val">7.3%</div><div class="kpi-sub">203 of 2,769 companies</div><div class="kpi-delta nt">Direct int rev 4.6%</div></div>
+  </div>
+  <div class="kpi-row k4">
+    <div class="kpi"><div class="kpi-bar kb-green"></div><div class="kpi-lbl">NRR · Q3→Q4 2025<button class="help-btn" onclick="openHelp('nrr')">?</button></div><div class="kpi-val">115.8%</div><div class="kpi-sub">Company cohort · gross</div><div class="kpi-delta up">Retained $12.0M of $10.4M base</div></div>
+    <div class="kpi"><div class="kpi-bar kb-blue"></div><div class="kpi-lbl">Logo Retention Q3→Q4<button class="help-btn" onclick="openHelp('logo-ret')">?</button></div><div class="kpi-val">74.9%</div><div class="kpi-sub">143 retained · 48 churned · 60 new</div><div class="kpi-delta up">↑ from 73.4% prior quarter</div></div>
+    <div class="kpi"><div class="kpi-bar kb-teal"></div><div class="kpi-lbl">Post-Activation GAS Lift<button class="help-btn" onclick="openHelp('pp-lift')">?</button></div><div class="kpi-val">+30.8%</div><div class="kpi-sub">Median · 164 brands · before/after</div><div class="kpi-delta up">61% of brands grew</div></div>
+    <div class="kpi"><div class="kpi-bar kb-amber"></div><div class="kpi-lbl">Brand Direct Alliances %<button class="help-btn" onclick="openHelp('bd-alliances-pct')">?</button></div><div class="kpi-val">10.8%</div><div class="kpi-sub">$8.1M of $74.7M GAS</div><div class="kpi-delta nt">vs 2.38% Agency/Other</div></div>
+  </div>
+
+  <div class="cg c1">
+    <div class="card">
+      <div class="card-title">Total Integration Revenue by Quarter</div>
+      <div class="card-sub">Hubspot from Q2 2023 · Shopify from Q3 2024 · Klaviyo from Q3 2025 · stacked ($K)</div>
+      <div class="chart-wrap"><!-- STACKED BAR: total rev -->
+        <svg viewBox="0 0 860 220" width="100%">
+          <defs><style>.ax{fill:#4a5268;font-size:10px}.bar-lbl{fill:#9aa5c0;font-size:9px}</style></defs>
+          <!-- Y gridlines -->
+          <line x1="50" y1="20" x2="850" y2="20" stroke="rgba(255,255,255,0.04)"/><text class="ax" x="44" y="23" text-anchor="end">13K</text>
+          <line x1="50" y1="60" x2="850" y2="60" stroke="rgba(255,255,255,0.04)"/><text class="ax" x="44" y="63" text-anchor="end">10K</text>
+          <line x1="50" y1="100" x2="850" y2="100" stroke="rgba(255,255,255,0.04)"/><text class="ax" x="44" y="103" text-anchor="end">7K</text>
+          <line x1="50" y1="140" x2="850" y2="140" stroke="rgba(255,255,255,0.04)"/><text class="ax" x="44" y="143" text-anchor="end">4K</text>
+          <line x1="50" y1="180" x2="850" y2="180" stroke="rgba(255,255,255,0.04)"/><text class="ax" x="44" y="183" text-anchor="end">1K</text>
+          <!-- scale: max ~13500 → 160px height. y = 190 - (val/13500*160) -->
+          <!-- Q labels -->
+          <text class="ax" x="96" y="205" text-anchor="middle">Q2'23</text><text class="ax" x="160" y="205" text-anchor="middle">Q3'23</text><text class="ax" x="224" y="205" text-anchor="middle">Q4'23</text><text class="ax" x="288" y="205" text-anchor="middle">Q1'24</text><text class="ax" x="352" y="205" text-anchor="middle">Q2'24</text><text class="ax" x="416" y="205" text-anchor="middle">Q3'24</text><text class="ax" x="480" y="205" text-anchor="middle">Q4'24</text><text class="ax" x="544" y="205" text-anchor="middle">Q1'25</text><text class="ax" x="608" y="205" text-anchor="middle">Q2'25</text><text class="ax" x="672" y="205" text-anchor="middle">Q3'25</text><text class="ax" x="736" y="205" text-anchor="middle">Q4'25</text>
+          <!-- Data: hub=blue, shp=green, snw=teal, kla=purple -->
+          <!-- Each bar group: x positions 72,136,200,264,328,392,456,520,584,648,712 width=48 -->
+          <!-- Scale: 160px = 13500 → 1px = 11.85. y_base=190 -->
+          <!-- Q2'23: hub=153, snw=60 total=213 -->
+          <rect x="72" y="188" width="48" height="2" fill="rgba(59,110,248,0.7)" rx="2"/>
+          <rect x="72" y="187" width="48" height="1" fill="rgba(6,182,212,0.7)"/>
+          <!-- Q3'23: hub=721, snw=89 -->
+          <rect x="136" y="184" width="48" height="6" fill="rgba(6,182,212,0.7)" rx="1"/>
+          <rect x="136" y="183" width="48" height="1" fill="rgba(6,182,212,0.7)"/>
+          <rect x="136" y="178" width="48" height="5" fill="rgba(59,110,248,0.7)"/>
+          <!-- Q4'23: hub=694, snw=822 total=1516 -->
+          <rect x="200" y="178" width="48" height="12" fill="rgba(6,182,212,0.7)" rx="1"/>
+          <rect x="200" y="172" width="48" height="6" fill="rgba(59,110,248,0.7)"/>
+          <!-- Q1'24: hub=1085, snw=1392 total=2477 -->
+          <rect x="264" y="169" width="48" height="21" fill="rgba(6,182,212,0.7)" rx="1"/>
+          <rect x="264" y="160" width="48" height="9" fill="rgba(59,110,248,0.7)"/>
+          <!-- Q2'24: hub=1162, snw=1321 total=2483 -->
+          <rect x="328" y="169" width="48" height="21" fill="rgba(6,182,212,0.7)" rx="1"/>
+          <rect x="328" y="159" width="48" height="10" fill="rgba(59,110,248,0.7)"/>
+          <!-- Q3'24: hub=1271, snw=1581, shp=301 total=3153 -->
+          <rect x="392" y="163" width="48" height="27" fill="rgba(6,182,212,0.7)" rx="1"/>
+          <rect x="392" y="161" width="48" height="2" fill="rgba(34,197,94,0.7)"/>
+          <rect x="392" y="150" width="48" height="11" fill="rgba(59,110,248,0.7)"/>
+          <!-- Q4'24: hub=1359, snw=2737, shp=784 total=4880 -->
+          <rect x="456" y="149" width="48" height="41" fill="rgba(6,182,212,0.7)" rx="1"/>
+          <rect x="456" y="143" width="48" height="6" fill="rgba(34,197,94,0.7)"/>
+          <rect x="456" y="131" width="48" height="12" fill="rgba(59,110,248,0.7)"/>
+          <!-- Q1'25: hub=1565, snw=1286, shp=665 total=3516 -->
+          <rect x="520" y="158" width="48" height="32" fill="rgba(6,182,212,0.7)" rx="1"/>
+          <rect x="520" y="153" width="48" height="5" fill="rgba(34,197,94,0.7)"/>
+          <rect x="520" y="140" width="48" height="13" fill="rgba(59,110,248,0.7)"/>
+          <!-- Q2'25: hub=1866, snw=1282, shp=2679 total=5827 -->
+          <rect x="584" y="141" width="48" height="49" fill="rgba(6,182,212,0.7)" rx="1"/>
+          <rect x="584" y="119" width="48" height="22" fill="rgba(34,197,94,0.7)"/>
+          <rect x="584" y="103" width="48" height="16" fill="rgba(59,110,248,0.7)"/>
+          <!-- Q3'25: hub=2184, snw=2068, shp=5978, kla=128 total=10358 -->
+          <rect x="648" y="107" width="48" height="83" fill="rgba(6,182,212,0.7)" rx="1"/>
+          <rect x="648" y="107" width="48" height="1" fill="rgba(168,85,247,0.7)"/>
+          <rect x="648" y="56" width="48" height="51" fill="rgba(34,197,94,0.7)"/>
+          <rect x="648" y="38" width="48" height="18" fill="rgba(59,110,248,0.7)"/>
+          <!-- Q4'25: hub=2902, snw=3204, shp=6497, kla=231 total=12834 -->
+          <rect x="712" y="95" width="48" height="95" fill="rgba(6,182,212,0.7)" rx="1"/>
+          <rect x="712" y="93" width="48" height="2" fill="rgba(168,85,247,0.7)"/>
+          <rect x="712" y="38" width="48" height="55" fill="rgba(34,197,94,0.7)"/>
+          <rect x="712" y="14" width="48" height="24" fill="rgba(59,110,248,0.7)"/>
+          <text class="bar-lbl" x="736" y="10" text-anchor="middle">$12.8M</text>
+          <!-- Legend -->
+          <rect x="52" y="212" width="10" height="8" fill="rgba(59,110,248,0.7)" rx="1"/><text class="ax" x="66" y="220">Hubspot</text>
+          <rect x="130" y="212" width="10" height="8" fill="rgba(34,197,94,0.7)" rx="1"/><text class="ax" x="144" y="220">Shopify</text>
+          <rect x="208" y="212" width="10" height="8" fill="rgba(6,182,212,0.7)" rx="1"/><text class="ax" x="222" y="220">Snowflake</text>
+          <rect x="296" y="212" width="10" height="8" fill="rgba(168,85,247,0.7)" rx="1"/><text class="ax" x="310" y="220">Klaviyo</text>
+        </svg>
+      </div>
+    </div>
+  </div>
+
+  <div class="cg c2">
+    <div class="card">
+      <div class="card-title">Cohort Summary — Q1→Q2, Q2→Q3, Q3→Q4 2025</div>
+      <div class="card-sub">Company-level · integration-attached</div>
+      <table class="dt" style="margin-top:6px">
+        <tr><th>Period</th><th class="r">Base cos</th><th class="r">Retained</th><th class="r">Logo Ret%</th><th class="r">NRR%</th><th class="r">New</th><th class="r">Churned</th></tr>
+        <tr><td>Q1→Q2 2025</td><td class="r m">137</td><td class="r m">101</td><td class="r go">73.7%</td><td class="r go">137.0%</td><td class="r m">72</td><td class="r m">36</td></tr>
+        <tr><td>Q2→Q3 2025</td><td class="r m">173</td><td class="r m">127</td><td class="r go">73.4%</td><td class="r go">164.6%</td><td class="r m">64</td><td class="r m">46</td></tr>
+        <tr class="feat"><td>Q3→Q4 2025</td><td class="r hi">185</td><td class="r hi">143</td><td class="r go">74.9%</td><td class="r go">115.8%</td><td class="r m">60</td><td class="r wa">48</td></tr>
+      </table>
+    </div>
+    <div class="card">
+      <div class="card-title">Integration Breakdown · Q4 2025</div>
+      <div class="card-sub">Revenue · brands · campaigns</div>
+      <table class="dt" style="margin-top:6px">
+        <tr><th>Integration</th><th class="r">Revenue</th><th class="r">Brands</th><th class="r">Campaigns</th><th class="r">Logo Ret%</th></tr>
+        <tr><td>Shopify</td><td class="r hi">$6.5M</td><td class="r m">159</td><td class="r m">931</td><td class="r wa">62.0%</td></tr>
+        <tr><td>Hubspot</td><td class="r m">$2.9M</td><td class="r m">147</td><td class="r m">960</td><td class="r go">76.0%</td></tr>
+        <tr><td>Snowflake</td><td class="r m">$3.2M</td><td class="r m">8</td><td class="r m">189</td><td class="r go">88.9%</td></tr>
+        <tr><td>Klaviyo</td><td class="r m">$231K</td><td class="r m">11</td><td class="r m">102</td><td class="r go">100%</td></tr>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ══ 02 BRAND TIERS ══════════════════════════════════════ -->
+<div class="panel" id="p-tiers">
+  <div class="ph-eye">Where the opportunity is</div>
+  <div class="ph-title">Attach rate rises <em>linearly with brand size</em></div>
+  <div class="ph-desc">Brand Direct attach rate climbs from 3.8% at Micro to 21.1% at Enterprise. Agencies that adopt go equally deep regardless of size — the constraint is penetration, not fit.</div>
+
+  <div class="ins-row">
+    <div class="ins"><div class="ins-icon">🎯</div><div class="ins-title">Size predicts adoption</div><div class="ins-body">Every step up in brand size brings a higher attach rate for Brand Direct. Enterprise brands attach at <strong>21.1%</strong> — nearly 6× the Micro rate of 3.8%.</div></div>
+    <div class="ins"><div class="ins-icon">💰</div><div class="ins-title">Enterprise is disproportionate</div><div class="ins-body">19 Enterprise BD brands generate <strong>$5.1M</strong> in integration revenue — 63% of all Brand Direct integration revenue — with wallet share of 15.2%.</div></div>
+    <div class="ins"><div class="ins-icon">🏢</div><div class="ins-title">Agency depth is consistent</div><div class="ins-body">When agencies adopt, portfolio alliances % runs <strong>51–59%</strong> across all tiers. The problem is penetration (0.6–5.1%), not product fit.</div></div>
+  </div>
+
+  <div class="card" style="margin-bottom:14px">
+    <div class="card-title">Brand Attach Rate Heatmap<button class="help-btn" onclick="openHelp('heatmap')">?</button> — Q4 2025</div>
+    <div class="card-sub">% of brands in each cell using at least one integration</div>
+    <div class="hm-wrap">
+      <div class="hm-hrow"><div></div><div class="hm-h">Micro<br>&lt;$10K</div><div class="hm-h">Small<br>$10K–50K</div><div class="hm-h">Mid<br>$50K–200K</div><div class="hm-h">Large<br>$200K–500K</div><div class="hm-h">Enterprise<br>$500K+</div></div>
+      <div class="hm-row"><div class="hm-lbl">Brand Direct</div>
+        <div class="hm-cell" style="background:rgba(59,110,248,0.10)"><span class="hm-pct" style="color:#60a5fa">3.8%</span><span class="hm-n" style="color:#4a5268">43/1,145</span></div>
+        <div class="hm-cell" style="background:rgba(59,110,248,0.18)"><span class="hm-pct" style="color:#60a5fa">9.1%</span><span class="hm-n" style="color:#4a5268">39/428</span></div>
+        <div class="hm-cell" style="background:rgba(59,110,248,0.26)"><span class="hm-pct" style="color:#93c5fd">10.0%</span><span class="hm-n" style="color:#4a5268">19/190</span></div>
+        <div class="hm-cell" style="background:rgba(59,110,248,0.36)"><span class="hm-pct" style="color:#bfdbfe">14.7%</span><span class="hm-n" style="color:#4a5268">5/34</span></div>
+        <div class="hm-cell" style="background:rgba(59,110,248,0.65)"><span class="hm-pct" style="color:#fff;font-size:17px">21.1%</span><span class="hm-n" style="color:#bfdbfe">4/19 ★</span></div>
+      </div>
+      <div class="hm-row" style="margin-top:4px"><div class="hm-lbl">Agency / Other</div>
+        <div class="hm-cell" style="background:rgba(168,85,247,0.07)"><span class="hm-pct" style="color:#c084fc">0.6%</span><span class="hm-n" style="color:#4a5268">123/21,861</span></div>
+        <div class="hm-cell" style="background:rgba(168,85,247,0.12)"><span class="hm-pct" style="color:#c084fc">2.5%</span><span class="hm-n" style="color:#4a5268">53/2,152</span></div>
+        <div class="hm-cell" style="background:rgba(168,85,247,0.18)"><span class="hm-pct" style="color:#c084fc">3.8%</span><span class="hm-n" style="color:#4a5268">25/656</span></div>
+        <div class="hm-cell" style="background:rgba(168,85,247,0.22)"><span class="hm-pct" style="color:#d8b4fe">3.6%</span><span class="hm-n" style="color:#4a5268">5/138</span></div>
+        <div class="hm-cell" style="background:rgba(168,85,247,0.30)"><span class="hm-pct" style="color:#e9d5ff">5.1%</span><span class="hm-n" style="color:#4a5268">2/39</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Full Tier Detail<button class="help-btn" onclick="openHelp('wallet-share')">?</button> — Q4 2025</div>
+    <table class="dt" style="margin-top:10px">
+      <tr><th>Type</th><th>Tier</th><th class="r">Brands</th><th class="r">Attached</th><th class="r">Attach %</th><th class="r">Total GAS</th><th class="r">Int Rev</th><th class="r">Wallet Share</th><th class="r">Portfolio %</th><th class="r">Median All%</th></tr>
+      <tr><td>Brand Direct</td><td>Micro</td><td class="r m">1,145</td><td class="r m">43</td><td class="r m">3.8%</td><td class="r m">$2.9M</td><td class="r m">$75K</td><td class="r m">2.6%</td><td class="r m">58.2%</td><td class="r m">78.8%</td></tr>
+      <tr><td>Brand Direct</td><td>Small</td><td class="r m">428</td><td class="r m">39</td><td class="r m">9.1%</td><td class="r m">$9.7M</td><td class="r m">$643K</td><td class="r m">6.6%</td><td class="r m">62.4%</td><td class="r m">73.1%</td></tr>
+      <tr><td>Brand Direct</td><td>Mid</td><td class="r m">190</td><td class="r m">19</td><td class="r m">10.0%</td><td class="r m">$18.2M</td><td class="r m">$1.1M</td><td class="r m">6.1%</td><td class="r m">61.4%</td><td class="r m">64.5%</td></tr>
+      <tr><td>Brand Direct</td><td>Large</td><td class="r m">34</td><td class="r m">5</td><td class="r m">14.7%</td><td class="r m">$10.6M</td><td class="r m">$418K</td><td class="r m">3.9%</td><td class="r m">23.0%</td><td class="r m">17.4%</td></tr>
+      <tr class="feat"><td>Brand Direct</td><td>Enterprise ★</td><td class="r hi">19</td><td class="r hi">4</td><td class="r hi">21.1%</td><td class="r m">$33.3M</td><td class="r hi">$5.1M</td><td class="r hi">15.2%</td><td class="r hi">81.5%</td><td class="r m">74.3%</td></tr>
+      <tr><td>Agency/Other</td><td>Micro</td><td class="r m">21,861</td><td class="r m">123</td><td class="r m">0.6%</td><td class="r m">$24.1M</td><td class="r m">$200K</td><td class="r m">0.8%</td><td class="r m">55.5%</td><td class="r m">79.6%</td></tr>
+      <tr><td>Agency/Other</td><td>Small</td><td class="r m">2,152</td><td class="r m">53</td><td class="r m">2.5%</td><td class="r m">$47.3M</td><td class="r m">$641K</td><td class="r m">1.4%</td><td class="r m">53.5%</td><td class="r m">46.8%</td></tr>
+      <tr><td>Agency/Other</td><td>Mid</td><td class="r m">656</td><td class="r m">25</td><td class="r m">3.8%</td><td class="r m">$61.1M</td><td class="r m">$1.2M</td><td class="r m">1.9%</td><td class="r m">51.7%</td><td class="r m">59.9%</td></tr>
+      <tr><td>Agency/Other</td><td>Large</td><td class="r m">138</td><td class="r m">5</td><td class="r m">3.6%</td><td class="r m">$40.8M</td><td class="r m">$832K</td><td class="r m">2.0%</td><td class="r m">59.0%</td><td class="r m">81.6%</td></tr>
+      <tr class="feat"><td>Agency/Other</td><td>Enterprise</td><td class="r m">39</td><td class="r m">2</td><td class="r m">5.1%</td><td class="r m">$33.8M</td><td class="r m">$1.9M</td><td class="r m">5.6%</td><td class="r m">54.7%</td><td class="r m">47.2%</td></tr>
+    </table>
+  </div>
+</div>
+
+<!-- ══ 03 PRE/POST ACTIVATION ═══════════════════════════════ -->
+<div class="panel" id="p-activation">
+  <div class="ph-eye">Causation evidence</div>
+  <div class="ph-title">Brands spend <em>+30.8% more</em> after adopting an integration</div>
+  <div class="ph-desc">164 brands with valid 2-quarter pre/post windows. Same brands, compared to themselves — not a selection-bias comparison. 61% grew spend after activation, consistent across both account types.</div>
+  <div style="background:rgba(255,255,255,0.025);border:1px solid rgba(255,255,255,0.06);border-radius:8px;padding:10px 14px;margin-bottom:18px;display:flex;align-items:center;gap:10px;cursor:pointer" onclick="openHelp('heatmap')" title="Click to learn more"><span style="font-size:11px;color:#3b6ef8;font-weight:700;flex-shrink:0">?</span><div><span style="font-size:11px;font-weight:600;color:#9aa5c0">How to read this section</span> <span style="font-size:11px;color:#4a5268">— Attach rate heatmap + wallet share metrics. Click ? on any metric for definitions.</span></div><span style="margin-left:auto;font-size:10px;color:#2e3347;font-family:monospace">click to expand</span></div>
+
+
+  <div class="kpi-row k3">
+    <div class="kpi"><div class="kpi-bar kb-green"></div><div class="kpi-lbl">Median GAS Change<button class="help-btn" onclick="openHelp('pp-lift')">?</button></div><div class="kpi-val">+30.8%</div><div class="kpi-sub">2Q before vs 2Q after activation</div><div class="kpi-delta up">164 brands with valid windows</div></div>
+    <div class="kpi"><div class="kpi-bar kb-blue"></div><div class="kpi-lbl">Brands That Grew</div><div class="kpi-val">61.0%</div><div class="kpi-sub">BD 60.0% · Agency 61.7%</div><div class="kpi-delta up">No selection bias by type</div></div>
+    <div class="kpi"><div class="kpi-bar kb-amber"></div><div class="kpi-lbl">Strongest Tier</div><div class="kpi-val">Mid tier</div><div class="kpi-sub">$50K–200K · 70% grew · +32.5%</div><div class="kpi-delta nt">Most consistent effect</div></div>
+  </div>
+
+  <div class="alert al-green"><strong>Why this matters:</strong> The July brief showed alliance users outperform non-alliance users. A skeptic could argue high-growth accounts simply tend to adopt integrations. Pre/post controls for this — comparing each brand to itself. The +30.8% lift holds across both Brand Direct and Agency/Other, ruling out account-type selection bias.</div>
+
+  <div class="card">
+    <div class="card-title">Pre/Post Activation Summary<button class="help-btn" onclick="openHelp('prepost')">?</button> by Segment</div>
+    <table class="dt" style="margin-top:10px">
+      <tr><th>Segment</th><th class="r">Brands</th><th class="r">Pre-Act Avg GAS</th><th class="r">Post-Act Avg GAS</th><th class="r">Median Δ%</th><th class="r">% Grew</th></tr>
+      <tr class="feat"><td>ALL</td><td class="r hi">164</td><td class="r m">$37,509</td><td class="r m">$57,442</td><td class="r go">+30.8%</td><td class="r m">61.0%</td></tr>
+      <tr><td>Brand Direct</td><td class="r m">70</td><td class="r m">$58,728</td><td class="r m">$70,647</td><td class="r go">+30.1%</td><td class="r m">60.0%</td></tr>
+      <tr><td>Agency / Other</td><td class="r m">94</td><td class="r m">$21,708</td><td class="r m">$47,608</td><td class="r go">+33.4%</td><td class="r m">61.7%</td></tr>
+      <tr><td>Micro (&lt;$10K)</td><td class="r m">89</td><td class="r m">$16,306</td><td class="r m">$17,788</td><td class="r m">+29.8%</td><td class="r m">57.3%</td></tr>
+      <tr><td>Small ($10K–50K)</td><td class="r m">52</td><td class="r m">$25,704</td><td class="r m">$63,767</td><td class="r m">+28.1%</td><td class="r m">63.5%</td></tr>
+      <tr class="feat"><td>Mid ($50K–200K) ★</td><td class="r hi">20</td><td class="r m">$107,581</td><td class="r m">$133,259</td><td class="r go">+32.5%</td><td class="r go">70.0%</td></tr>
+      <tr><td>Large ($200K–500K)</td><td class="r m">2</td><td class="r m">$296,388</td><td class="r m">$736,275</td><td class="r go">+147.6%</td><td class="r m">100%</td></tr>
+    </table>
+  </div>
+</div>
+
+<!-- ══ 04 BRAND DIRECT DEPTH ════════════════════════════════ -->
+<div class="panel" id="p-branddirect">
+  <div class="ph-eye">Brand Direct portfolio depth</div>
+  <div class="ph-title">Multi-brand companies: <em>10.2% any-brand</em> but only <em>4.9% all-brand</em></div>
+  <div class="ph-desc">15 multi-brand BD companies have partial integration coverage — some brands attached, others not. Those partially-attached companies average 70.9% of their brands on integrations. High-value cross-sell opportunity.</div>
+  <div style="background:rgba(255,255,255,0.025);border:1px solid rgba(255,255,255,0.06);border-radius:8px;padding:10px 14px;margin-bottom:18px;display:flex;align-items:center;gap:10px;cursor:pointer" onclick="openHelp('prepost')" title="Click to learn more"><span style="font-size:11px;color:#3b6ef8;font-weight:700;flex-shrink:0">?</span><div><span style="font-size:11px;font-weight:600;color:#9aa5c0">About this analysis</span> <span style="font-size:11px;color:#4a5268">— Before/after comparison controlling for selection bias. Click ? on any card to understand the methodology.</span></div><span style="margin-left:auto;font-size:10px;color:#2e3347;font-family:monospace">click to expand</span></div>
+
+
+  <div class="kpi-row k4">
+    <div class="kpi"><div class="kpi-bar kb-blue"></div><div class="kpi-lbl">BD Any-Brand Attach<button class="help-btn" onclick="openHelp('any-all')">?</button></div><div class="kpi-val">9.6%</div><div class="kpi-sub">77 of 806 BD companies</div></div>
+    <div class="kpi"><div class="kpi-bar kb-green"></div><div class="kpi-lbl">BD All-Brand Attach<button class="help-btn" onclick="openHelp('any-all')">?</button></div><div class="kpi-val">7.7%</div><div class="kpi-sub">62 of 806 BD companies</div></div>
+    <div class="kpi"><div class="kpi-bar kb-amber"></div><div class="kpi-lbl">Partial-Attach Cos</div><div class="kpi-val">15</div><div class="kpi-sub">Multi-brand · some but not all</div><div class="kpi-delta nt">Avg 70.9% brands on int</div></div>
+    <div class="kpi"><div class="kpi-bar kb-purple"></div><div class="kpi-lbl">Unattached Multi-Brand</div><div class="kpi-val">255</div><div class="kpi-sub">Multi-brand BD · zero integration</div><div class="kpi-delta nt">89.8% of multi-brand BD</div></div>
+  </div>
+
+  <div class="cg c2">
+    <div class="card">
+      <div class="card-title">Any-Brand vs All-Brand Attach<button class="help-btn" onclick="openHelp('any-all')">?</button></div>
+      <div class="card-sub">Brand Direct companies · Q4 2025</div>
+      <div class="funnel">
+        <div class="fn-step"><div class="fn-val" style="color:#3b6ef8">806</div><div class="fn-lbl">BD Companies</div></div>
+        <div class="fn-arr">→</div>
+        <div class="fn-step"><div class="fn-val" style="color:#22c55e">77</div><div class="fn-lbl">Any-brand<br>9.6%</div></div>
+        <div class="fn-arr">→</div>
+        <div class="fn-step"><div class="fn-val" style="color:#f59e0b">62</div><div class="fn-lbl">All-brand<br>7.7%</div></div>
+      </div>
+      <table class="dt">
+        <tr><th>Segment</th><th class="r">Companies</th><th class="r">Any-brand</th><th class="r">All-brand</th><th class="r">Partial</th></tr>
+        <tr><td>All BD</td><td class="r m">806</td><td class="r go">9.6%</td><td class="r m">7.7%</td><td class="r m">—</td></tr>
+        <tr><td>Single-brand BD</td><td class="r m">522</td><td class="r m">9.2%</td><td class="r m">9.2%</td><td class="r m">n/a</td></tr>
+        <tr class="feat"><td>Multi-brand BD</td><td class="r hi">284</td><td class="r go">10.2%</td><td class="r wa">4.9%</td><td class="r go">5.3%</td></tr>
+      </table>
+      <div class="alert al-blue" style="margin-top:12px;margin-bottom:0"><strong>Cross-sell signal:</strong> 15 partially-attached multi-brand companies average 70.9% of their brands on integrations. One team already uses it — the rest need activation.</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Brand Direct vs Agency/Other · Q4 2025</div>
+      <div class="card-sub">Alliances % of GAS and portfolio depth</div>
+      <table class="dt" style="margin-top:10px">
+        <tr><th>Metric</th><th class="r">Brand Direct</th><th class="r">Agency/Other</th></tr>
+        <tr><td>Company attach rate</td><td class="r go">9.5%</td><td class="r m">6.4%</td></tr>
+        <tr><td>Total GAS</td><td class="r m">$74.7M</td><td class="r m">$207.2M</td></tr>
+        <tr><td>Integration revenue</td><td class="r hi">$8.1M</td><td class="r m">$4.9M</td></tr>
+        <tr><td>Alliances % of GAS</td><td class="r hi">10.81%</td><td class="r m">2.38%</td></tr>
+        <tr><td>Wallet share %</td><td class="r hi">9.80%</td><td class="r m">2.28%</td></tr>
+        <tr><td>Portfolio % (attached)</td><td class="r m">66.5%</td><td class="r m">54.5%</td></tr>
+        <tr><td>Median alliances %</td><td class="r m">70.2%</td><td class="r m">75.3%</td></tr>
+        <tr><td>Avg GAS / attached co</td><td class="r m">$135,905</td><td class="r m">$249,796</td></tr>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ══ 05 INFLUENCED GAS ════════════════════════════════════ -->
+<div class="panel" id="p-influenced">
+  <div class="ph-eye">The 15% story</div>
+  <div class="ph-title">Alliance-influenced GAS: <em>3.1% → 15.2%</em> in 10 quarters</div>
+  <div class="ph-desc">15.2% of all StackAdapt GAS flows through accounts that use integrations — but only 4.6% flows through integrations directly. The $30M gap is the expansion opportunity already inside the attached base.</div>
+  <div style="background:rgba(255,255,255,0.025);border:1px solid rgba(255,255,255,0.06);border-radius:8px;padding:10px 14px;margin-bottom:18px;display:flex;align-items:center;gap:10px;cursor:pointer" onclick="openHelp('any-all')" title="Click to learn more"><span style="font-size:11px;color:#3b6ef8;font-weight:700;flex-shrink:0">?</span><div><span style="font-size:11px;font-weight:600;color:#9aa5c0">About this section</span> <span style="font-size:11px;color:#4a5268">— Tracking integration coverage across multi-brand companies. Any-brand vs all-brand are two different metrics.</span></div><span style="margin-left:auto;font-size:10px;color:#2e3347;font-family:monospace">click to expand</span></div>
+
+
+  <div class="kpi-row k4">
+    <div class="kpi"><div class="kpi-bar kb-amber"></div><div class="kpi-lbl">Influenced GAS · Q4<button class="help-btn" onclick="openHelp('influenced-gas')">?</button></div><div class="kpi-val">$42.8M</div><div class="kpi-sub">15.2% of total GAS</div><div class="kpi-delta up">↑ from $22.1M / 8.3% Q4 2024</div></div>
+    <div class="kpi"><div class="kpi-bar kb-blue"></div><div class="kpi-lbl">Direct Int Rev · Q4<button class="help-btn" onclick="openHelp('int-rev')">?</button></div><div class="kpi-val">$12.8M</div><div class="kpi-sub">4.6% of total GAS</div><div class="kpi-delta up">↑ from $4.9M Q4 2024</div></div>
+    <div class="kpi"><div class="kpi-bar kb-red"></div><div class="kpi-lbl">Opportunity Gap</div><div class="kpi-val">$30.0M</div><div class="kpi-sub">GAS at attached accounts not through int</div><div class="kpi-delta nt">10.6pp gap to close</div></div>
+    <div class="kpi"><div class="kpi-bar kb-green"></div><div class="kpi-lbl">10-Quarter Growth</div><div class="kpi-val">5× lift</div><div class="kpi-sub">Q2 2023 3.1% → Q4 2025 15.2%</div><div class="kpi-delta up">Compounding acceleration</div></div>
+  </div>
+
+  <div class="cg c2">
+    <div class="card">
+      <div class="card-title">Alliance-Influenced GAS % vs Direct Integration %<button class="help-btn" onclick="openHelp('influenced-chart')">?</button> Direct Integration % — Full History</div>
+      <div class="card-sub">Both as % of total platform GAS · Q2 2023 – Q4 2025</div>
+      <div class="chart-wrap">
+        <svg viewBox="0 0 580 200" width="100%">
+          <defs><style>.lax{fill:#4a5268;font-size:10px}</style></defs>
+          <!-- Grid -->
+          <line x1="40" y1="20" x2="570" y2="20" stroke="rgba(255,255,255,0.04)"/><text class="lax" x="34" y="23" text-anchor="end">20%</text>
+          <line x1="40" y1="52" x2="570" y2="52" stroke="rgba(255,255,255,0.04)"/><text class="lax" x="34" y="55" text-anchor="end">15%</text>
+          <line x1="40" y1="84" x2="570" y2="84" stroke="rgba(255,255,255,0.04)"/><text class="lax" x="34" y="87" text-anchor="end">10%</text>
+          <line x1="40" y1="116" x2="570" y2="116" stroke="rgba(255,255,255,0.04)"/><text class="lax" x="34" y="119" text-anchor="end">5%</text>
+          <line x1="40" y1="148" x2="570" y2="148" stroke="rgba(255,255,255,0.04)"/><text class="lax" x="34" y="151" text-anchor="end">0%</text>
+          <!-- scale: 0%=148, 20%=20 → 1%=6.4px. y=148-(pct*6.4) -->
+          <!-- X labels (11 quarters, spacing=48, start x=64) -->
+          <text class="lax" x="64"  y="168" text-anchor="middle">Q2'23</text><text class="lax" x="112" y="168" text-anchor="middle">Q3'23</text>
+          <text class="lax" x="160" y="168" text-anchor="middle">Q4'23</text><text class="lax" x="208" y="168" text-anchor="middle">Q1'24</text>
+          <text class="lax" x="256" y="168" text-anchor="middle">Q2'24</text><text class="lax" x="304" y="168" text-anchor="middle">Q3'24</text>
+          <text class="lax" x="352" y="168" text-anchor="middle">Q4'24</text><text class="lax" x="400" y="168" text-anchor="middle">Q1'25</text>
+          <text class="lax" x="448" y="168" text-anchor="middle">Q2'25</text><text class="lax" x="496" y="168" text-anchor="middle">Q3'25</text>
+          <text class="lax" x="544" y="168" text-anchor="middle">Q4'25</text>
+          <!-- Influenced GAS %: [3.1,4.8,2.9,5.2,6.1,4.5,8.3,11.4,12.1,14.1,15.2] -->
+          <!-- y=148-(pct*6.4) -->
+          <polyline points="64,128 112,117 160,129 208,115 256,109 304,119 352,95 400,75 448,70 496,57 544,51" fill="rgba(245,158,11,0.08)" stroke="#f59e0b" stroke-width="2" fill="none"/>
+          <polyline points="64,128 112,117 160,129 208,115 256,109 304,119 352,95 400,75 448,70 496,57 544,51" fill="rgba(245,158,11,0.08)" stroke="none"/>
+          <path d="M64,128 112,117 160,129 208,115 256,109 304,119 352,95 400,75 448,70 496,57 544,51 544,148 64,148Z" fill="rgba(245,158,11,0.06)"/>
+          <!-- Direct int %: [0.2,0.7,1.0,1.9,1.7,1.6,1.8,2.1,2.6,4.5,4.6] -->
+          <path d="M64,147 112,144 160,142 208,136 256,137 304,138 352,137 400,135 448,131 496,119 544,118 544,148 64,148Z" fill="rgba(59,110,248,0.06)"/>
+          <polyline points="64,147 112,144 160,142 208,136 256,137 304,138 352,137 400,135 448,131 496,119 544,118" fill="none" stroke="#3b6ef8" stroke-width="2"/>
+          <!-- Dots -->
+          <circle cx="544" cy="51" r="4" fill="#f59e0b"/><circle cx="544" cy="118" r="4" fill="#3b6ef8"/>
+          <text class="lax" x="556" y="48" style="fill:#f59e0b;font-size:10px;font-weight:700">15.2%</text>
+          <text class="lax" x="556" y="115" style="fill:#93b4fd;font-size:10px">4.6%</text>
+          <!-- Legend -->
+          <line x1="44" y1="184" x2="58" y2="184" stroke="#f59e0b" stroke-width="2"/><text class="lax" x="62" y="187">Influenced GAS %</text>
+          <line x1="180" y1="184" x2="194" y2="184" stroke="#3b6ef8" stroke-width="2"/><text class="lax" x="198" y="187">Direct Integration %</text>
+        </svg>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Historical Table</div>
+      <table class="dt" style="margin-top:8px">
+        <tr><th>Quarter</th><th class="r">Total GAS</th><th class="r">Inf. GAS%</th><th class="r">Direct%</th><th class="r">Gap</th></tr>
+        <tr><td>Q2 2023</td><td class="r m">$113M</td><td class="r m">3.1%</td><td class="r m">0.2%</td><td class="r m">2.9pp</td></tr>
+        <tr><td>Q4 2023</td><td class="r m">$159M</td><td class="r m">2.9%</td><td class="r m">1.0%</td><td class="r m">1.9pp</td></tr>
+        <tr><td>Q2 2024</td><td class="r m">$150M</td><td class="r m">6.1%</td><td class="r m">1.7%</td><td class="r m">4.4pp</td></tr>
+        <tr><td>Q4 2024</td><td class="r m">$268M</td><td class="r m">8.3%</td><td class="r m">1.8%</td><td class="r m">6.5pp</td></tr>
+        <tr><td>Q2 2025</td><td class="r m">$220M</td><td class="r m">12.1%</td><td class="r m">2.6%</td><td class="r m">9.5pp</td></tr>
+        <tr><td>Q3 2025</td><td class="r m">$232M</td><td class="r m">14.1%</td><td class="r m">4.5%</td><td class="r m">9.6pp</td></tr>
+        <tr class="feat"><td>Q4 2025</td><td class="r m">$282M</td><td class="r hi">15.2%</td><td class="r go">4.6%</td><td class="r wa">10.6pp</td></tr>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ══ 06 INTEGRATION SCORECARDS ═══════════════════════════ -->
+<div class="panel" id="p-scorecards">
+  <div class="ph-eye">Integration scorecards</div>
+  <div class="ph-title">Three different growth profiles: <em>Compounder · Rocket · Concentration</em></div>
+  <div class="ph-desc">Hubspot is the steady grower. Shopify is the fastest ramp with a rising churn flag. Snowflake is high-value, highly concentrated. Klaviyo is too early to judge.</div>
+
+  <div class="int-bar">
+    <button class="int-btn active" onclick="showInt('hub',this)">Hubspot</button>
+    <button class="int-btn" onclick="showInt('shop',this)">Shopify</button>
+    <button class="int-btn" onclick="showInt('snow',this)">Snowflake</button>
+    <button class="int-btn" onclick="showInt('kla',this)">Klaviyo</button>
+  </div>
+
+  <div class="int-panel active" id="ip-hub">
+    <div class="kpi-row k4">
+      <div class="kpi"><div class="kpi-bar kb-blue"></div><div class="kpi-lbl">Q4 2025 Revenue</div><div class="kpi-val">$2.9M</div><div class="kpi-sub">147 brands · 960 campaigns</div></div>
+      <div class="kpi"><div class="kpi-bar kb-green"></div><div class="kpi-lbl">Logo Retention Q4<button class="help-btn" onclick="openHelp('logo-ret')">?</button></div><div class="kpi-val">76.0%</div><div class="kpi-sub">Best quarter ever for Hubspot</div></div>
+      <div class="kpi"><div class="kpi-bar kb-amber"></div><div class="kpi-lbl">NRR Proxy Q4<button class="help-btn" onclick="openHelp('scorecard-nrr')">?</button></div><div class="kpi-val">104.8%</div><div class="kpi-sub">Retained brands expanding</div></div>
+      <div class="kpi"><div class="kpi-bar kb-purple"></div><div class="kpi-lbl">Track Record</div><div class="kpi-val">10 Qs</div><div class="kpi-sub">Since Q2 2023 · longest history</div></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Hubspot — Full Quarterly History</div>
+      <table class="dt" style="margin-top:10px">
+        <tr><th>Quarter</th><th class="r">Revenue</th><th class="r">Brands</th><th class="r">New</th><th class="r">Churned</th><th class="r">Logo Ret%</th><th class="r">NRR%</th></tr>
+        <tr><td>Q2 2023</td><td class="r m">$153K</td><td class="r m">20</td><td class="r m">20</td><td class="r m">0</td><td class="r m">—</td><td class="r m">—</td></tr>
+        <tr><td>Q3 2023</td><td class="r m">$721K</td><td class="r m">37</td><td class="r m">19</td><td class="r m">2</td><td class="r go">90.0%</td><td class="r m">307%</td></tr>
+        <tr><td>Q4 2023</td><td class="r m">$694K</td><td class="r m">40</td><td class="r m">18</td><td class="r wa">15</td><td class="r wa">59.5%</td><td class="r m">87%</td></tr>
+        <tr><td>Q1 2024</td><td class="r m">$1.1M</td><td class="r m">43</td><td class="r m">21</td><td class="r wa">18</td><td class="r wa">55.0%</td><td class="r m">78%</td></tr>
+        <tr><td>Q2 2024</td><td class="r m">$1.2M</td><td class="r m">48</td><td class="r m">17</td><td class="r m">12</td><td class="r m">72.1%</td><td class="r m">85%</td></tr>
+        <tr><td>Q3 2024</td><td class="r m">$1.3M</td><td class="r m">67</td><td class="r m">33</td><td class="r m">14</td><td class="r m">70.8%</td><td class="r m">99%</td></tr>
+        <tr><td>Q4 2024</td><td class="r m">$1.4M</td><td class="r m">85</td><td class="r m">38</td><td class="r m">20</td><td class="r m">70.1%</td><td class="r m">84%</td></tr>
+        <tr><td>Q1 2025</td><td class="r m">$1.6M</td><td class="r m">93</td><td class="r m">32</td><td class="r m">24</td><td class="r m">71.8%</td><td class="r m">97%</td></tr>
+        <tr><td>Q2 2025</td><td class="r m">$1.9M</td><td class="r m">126</td><td class="r m">57</td><td class="r m">24</td><td class="r m">74.2%</td><td class="r go">109%</td></tr>
+        <tr><td>Q3 2025</td><td class="r m">$2.2M</td><td class="r m">125</td><td class="r m">31</td><td class="r m">32</td><td class="r m">74.6%</td><td class="r go">109%</td></tr>
+        <tr class="feat"><td>Q4 2025</td><td class="r hi">$2.9M</td><td class="r hi">141</td><td class="r m">46</td><td class="r m">30</td><td class="r go">76.0%</td><td class="r m">105%</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <div class="int-panel" id="ip-shop">
+    <div class="kpi-row k4">
+      <div class="kpi"><div class="kpi-bar kb-green"></div><div class="kpi-lbl">Q4 2025 Revenue</div><div class="kpi-val">$6.5M</div><div class="kpi-sub">159 brands · 931 campaigns</div></div>
+      <div class="kpi"><div class="kpi-bar kb-red"></div><div class="kpi-lbl">Logo Retention Q4</div><div class="kpi-val">62.0%</div><div class="kpi-sub">49 brands churned — watch closely</div></div>
+      <div class="kpi"><div class="kpi-bar kb-amber"></div><div class="kpi-lbl">NRR Proxy Q4</div><div class="kpi-val">101.3%</div><div class="kpi-sub">Barely positive expansion</div></div>
+      <div class="kpi"><div class="kpi-bar kb-green"></div><div class="kpi-lbl">Ramp Speed</div><div class="kpi-val">6 Qs</div><div class="kpi-sub">$301K → $6.5M in 6 quarters</div></div>
+    </div>
+    <div class="alert al-red"><strong>⚠ Churn watch:</strong> Logo retention dropped to 62% in Q4 2025 with 49 brands churning — the highest single-quarter churn of any integration. Rapid onboarding growth may be outpacing fit quality. Recommend auditing Q4 churners before scaling further.</div>
+    <div class="card">
+      <div class="card-title">Shopify — Full Quarterly History</div>
+      <table class="dt" style="margin-top:10px">
+        <tr><th>Quarter</th><th class="r">Revenue</th><th class="r">Brands</th><th class="r">New</th><th class="r">Churned</th><th class="r">Logo Ret%</th><th class="r">NRR%</th></tr>
+        <tr><td>Q3 2024</td><td class="r m">$301K</td><td class="r m">3</td><td class="r m">3</td><td class="r m">0</td><td class="r m">—</td><td class="r m">—</td></tr>
+        <tr><td>Q4 2024</td><td class="r m">$784K</td><td class="r m">40</td><td class="r m">39</td><td class="r m">2</td><td class="r wa">33.3%</td><td class="r ba">4%</td></tr>
+        <tr><td>Q1 2025</td><td class="r m">$665K</td><td class="r m">57</td><td class="r m">36</td><td class="r wa">19</td><td class="r wa">52.5%</td><td class="r ba">46%</td></tr>
+        <tr><td>Q2 2025</td><td class="r m">$2.7M</td><td class="r m">89</td><td class="r m">46</td><td class="r m">14</td><td class="r go">75.4%</td><td class="r go">254%</td></tr>
+        <tr><td>Q3 2025</td><td class="r m">$6.0M</td><td class="r m">129</td><td class="r m">64</td><td class="r m">24</td><td class="r m">73.0%</td><td class="r go">178%</td></tr>
+        <tr class="feat"><td>Q4 2025</td><td class="r hi">$6.5M</td><td class="r m">159</td><td class="r m">79</td><td class="r ba">49</td><td class="r ba">62.0%</td><td class="r m">101%</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <div class="int-panel" id="ip-snow">
+    <div class="kpi-row k4">
+      <div class="kpi"><div class="kpi-bar kb-teal"></div><div class="kpi-lbl">Q4 2025 Revenue</div><div class="kpi-val">$3.2M</div><div class="kpi-sub">8 brands · 189 campaigns</div></div>
+      <div class="kpi"><div class="kpi-bar kb-green"></div><div class="kpi-lbl">Logo Retention Q4</div><div class="kpi-val">88.9%</div><div class="kpi-sub">Highest of all integrations</div></div>
+      <div class="kpi"><div class="kpi-bar kb-amber"></div><div class="kpi-lbl">NRR Proxy Q4</div><div class="kpi-val">154.9%</div><div class="kpi-sub">Existing accounts expanding fast</div></div>
+      <div class="kpi"><div class="kpi-bar kb-purple"></div><div class="kpi-lbl">Avg Rev / Brand</div><div class="kpi-val">$400K</div><div class="kpi-sub">8 brands only · extreme concentration</div></div>
+    </div>
+    <div class="alert al-amber"><strong>Concentration risk:</strong> $3.2M from just 8 brands means losing one account is ~$400K revenue event. Growth here is depth (155% NRR), not breadth — zero new brands in Q4 2025. Highest NRR and logo retention of all integrations.</div>
+    <div class="card">
+      <div class="card-title">Snowflake — Full Quarterly History</div>
+      <table class="dt" style="margin-top:10px">
+        <tr><th>Quarter</th><th class="r">Revenue</th><th class="r">Brands</th><th class="r">New</th><th class="r">Churned</th><th class="r">Logo Ret%</th><th class="r">NRR%</th></tr>
+        <tr><td>Q2 2023</td><td class="r m">$60K</td><td class="r m">22</td><td class="r m">22</td><td class="r m">0</td><td class="r m">—</td><td class="r m">—</td></tr>
+        <tr><td>Q3 2023</td><td class="r m">$89K</td><td class="r m">20</td><td class="r m">1</td><td class="r m">3</td><td class="r go">86.4%</td><td class="r go">148%</td></tr>
+        <tr><td>Q4 2023</td><td class="r m">$822K</td><td class="r m">25</td><td class="r m">8</td><td class="r m">3</td><td class="r go">85.0%</td><td class="r m">80%</td></tr>
+        <tr><td>Q1 2024</td><td class="r m">$1.4M</td><td class="r m">24</td><td class="r m">2</td><td class="r m">3</td><td class="r go">88.0%</td><td class="r go">169%</td></tr>
+        <tr><td>Q2 2024</td><td class="r m">$1.3M</td><td class="r m">19</td><td class="r m">4</td><td class="r wa">9</td><td class="r wa">62.5%</td><td class="r m">95%</td></tr>
+        <tr><td>Q4 2024</td><td class="r m">$2.7M</td><td class="r m">7</td><td class="r m">4</td><td class="r wa">9</td><td class="r ba">25.0%</td><td class="r m">99%</td></tr>
+        <tr><td>Q1 2025</td><td class="r m">$1.3M</td><td class="r m">10</td><td class="r m">3</td><td class="r m">0</td><td class="r go">100%</td><td class="r m">45%</td></tr>
+        <tr><td>Q3 2025</td><td class="r m">$2.1M</td><td class="r m">9</td><td class="r m">2</td><td class="r m">2</td><td class="r m">77.8%</td><td class="r go">161%</td></tr>
+        <tr class="feat"><td>Q4 2025</td><td class="r hi">$3.2M</td><td class="r m">8</td><td class="r m">0</td><td class="r m">1</td><td class="r go">88.9%</td><td class="r go">155%</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <div class="int-panel" id="ip-kla">
+    <div class="kpi-row k3">
+      <div class="kpi"><div class="kpi-bar kb-purple"></div><div class="kpi-lbl">Q4 2025 Revenue</div><div class="kpi-val">$231K</div><div class="kpi-sub">11 brands · 102 campaigns</div></div>
+      <div class="kpi"><div class="kpi-bar kb-green"></div><div class="kpi-lbl">Logo Retention Q4</div><div class="kpi-val">100%</div><div class="kpi-sub">Zero churn · early cohort</div></div>
+      <div class="kpi"><div class="kpi-bar kb-amber"></div><div class="kpi-lbl">NRR Proxy Q4</div><div class="kpi-val">143.3%</div><div class="kpi-sub">Strong early expansion signal</div></div>
+    </div>
+    <div class="alert al-amber"><strong>Too early to call:</strong> Only 2 quarters of data (Q3–Q4 2025). 100% logo retention and 143% NRR are promising but the sample is tiny (3 → 11 brands) and window too short for conclusions. Revisit after Q2 2026.</div>
+    <div class="card">
+      <table class="dt" style="margin-top:8px">
+        <tr><th>Quarter</th><th class="r">Revenue</th><th class="r">Brands</th><th class="r">New</th><th class="r">Churned</th><th class="r">Logo Ret%</th><th class="r">NRR%</th></tr>
+        <tr><td>Q3 2025</td><td class="r m">$128K</td><td class="r m">3</td><td class="r m">3</td><td class="r m">0</td><td class="r m">—</td><td class="r m">—</td></tr>
+        <tr class="feat"><td>Q4 2025</td><td class="r hi">$231K</td><td class="r hi">11</td><td class="r m">8</td><td class="r m">0</td><td class="r go">100%</td><td class="r go">143%</td></tr>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ══ 07 CHURN SIGNAL ══════════════════════════════════════ -->
+<div class="panel" id="p-churn">
+  <div class="ph-eye">Churn early warning</div>
+  <div class="ph-title">Integration drop <em>precedes platform churn</em> — a CSM alert signal is emerging</div>
+  <div class="ph-desc">Brands with integration activity that then churned from the platform: 4 in Q3 2023, rising to 72 in Q4 2025. Roughly half showed integration spend declining before full churn.</div>
+  <div style="background:rgba(255,255,255,0.025);border:1px solid rgba(255,255,255,0.06);border-radius:8px;padding:10px 14px;margin-bottom:18px;display:flex;align-items:center;gap:10px;cursor:pointer" onclick="openHelp('influenced-chart')" title="Click to learn more"><span style="font-size:11px;color:#3b6ef8;font-weight:700;flex-shrink:0">?</span><div><span style="font-size:11px;font-weight:600;color:#9aa5c0">About this section</span> <span style="font-size:11px;color:#4a5268">— Two distinct concepts: influenced GAS (total spend at attached companies) vs direct integration revenue (spend through integrations).</span></div><span style="margin-left:auto;font-size:10px;color:#2e3347;font-family:monospace">click to expand</span></div>
+
+
+  <div class="kpi-row k3">
+    <div class="kpi"><div class="kpi-bar kb-red"></div><div class="kpi-lbl">Int-then-Churned · Q4<button class="help-btn" onclick="openHelp('churn-signal')">?</button></div><div class="kpi-val">72</div><div class="kpi-sub">Had integration activity · then left</div><div class="kpi-delta dn">↑ from 45 in Q3 2025</div></div>
+    <div class="kpi"><div class="kpi-bar kb-amber"></div><div class="kpi-lbl">Int Rev Lost · Q4</div><div class="kpi-val">$584K</div><div class="kpi-sub">Integration revenue from churned brands</div><div class="kpi-delta dn">Largest single-quarter loss</div></div>
+    <div class="kpi"><div class="kpi-bar kb-blue"></div><div class="kpi-lbl">Signal Strength</div><div class="kpi-val">~50%</div><div class="kpi-sub">Had integration drop before churn</div><div class="kpi-delta nt">Alert threshold: >30% QoQ drop</div></div>
+  </div>
+  <div style="background:rgba(255,255,255,0.025);border:1px solid rgba(255,255,255,0.06);border-radius:8px;padding:10px 14px;margin-bottom:18px;display:flex;align-items:center;gap:10px;cursor:pointer" onclick="openHelp('scorecard-nrr')" title="Click to learn more"><span style="font-size:11px;color:#3b6ef8;font-weight:700;flex-shrink:0">?</span><div><span style="font-size:11px;font-weight:600;color:#9aa5c0">About the scorecards</span> <span style="font-size:11px;color:#4a5268">— Each integration has its own growth profile. NRR Proxy here is calculated differently from the main NRR — click ? for details.</span></div><span style="margin-left:auto;font-size:10px;color:#2e3347;font-family:monospace">click to expand</span></div>
+
+
+  <div class="alert al-blue"><strong>Recommended action:</strong> Flag any attached brand whose integration spend drops more than 30% quarter-over-quarter as a CSM early warning alert. At current scale this triggers ~10–15 alerts per quarter — highly manageable.</div>
+
+  <div class="cg c2">
+    <div class="card">
+      <div class="card-title">Integration-then-Churned Brands<button class="help-btn" onclick="openHelp('churn-signal')">?</button> Brands by Quarter</div>
+      <div class="card-sub">Rising as attached base grows · blue→amber→red = severity</div>
+      <div class="cr-rows">
+        <div class="cr"><span class="cr-q">Q3 2023</span><div class="cr-bar"><div class="cr-fill" style="width:5.5%;background:#3b6ef8"></div></div><span class="cr-n" style="color:#3b6ef8">4</span></div>
+        <div class="cr"><span class="cr-q">Q4 2023</span><div class="cr-bar"><div class="cr-fill" style="width:25%;background:#3b6ef8"></div></div><span class="cr-n" style="color:#3b6ef8">18</span></div>
+        <div class="cr"><span class="cr-q">Q1 2024</span><div class="cr-bar"><div class="cr-fill" style="width:22%;background:#3b6ef8"></div></div><span class="cr-n" style="color:#3b6ef8">16</span></div>
+        <div class="cr"><span class="cr-q">Q2 2024</span><div class="cr-bar"><div class="cr-fill" style="width:28%;background:#3b6ef8"></div></div><span class="cr-n" style="color:#3b6ef8">20</span></div>
+        <div class="cr"><span class="cr-q">Q3 2024</span><div class="cr-bar"><div class="cr-fill" style="width:26%;background:#f59e0b"></div></div><span class="cr-n" style="color:#f59e0b">19</span></div>
+        <div class="cr"><span class="cr-q">Q4 2024</span><div class="cr-bar"><div class="cr-fill" style="width:26%;background:#f59e0b"></div></div><span class="cr-n" style="color:#f59e0b">19</span></div>
+        <div class="cr"><span class="cr-q">Q1 2025</span><div class="cr-bar"><div class="cr-fill" style="width:53%;background:#f59e0b"></div></div><span class="cr-n" style="color:#f59e0b">38</span></div>
+        <div class="cr"><span class="cr-q">Q2 2025</span><div class="cr-bar"><div class="cr-fill" style="width:44%;background:#f59e0b"></div></div><span class="cr-n" style="color:#f59e0b">32</span></div>
+        <div class="cr"><span class="cr-q">Q3 2025</span><div class="cr-bar"><div class="cr-fill" style="width:63%;background:#ef4444"></div></div><span class="cr-n" style="color:#ef4444">45</span></div>
+        <div class="cr"><span class="cr-q" style="color:#fff;font-weight:600">Q4 2025</span><div class="cr-bar"><div class="cr-fill" style="width:100%;background:#ef4444"></div></div><span class="cr-n" style="color:#ef4444;font-weight:700">72</span></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Full Churn Signal Table</div>
+      <table class="dt" style="margin-top:8px">
+        <tr><th>Quarter</th><th class="r">Churned</th><th class="r">Had Int</th><th class="r">%</th><th class="r">Rev Lost</th></tr>
+        <tr><td>Q3 2023</td><td class="r m">3,774</td><td class="r m">4</td><td class="r m">0.1%</td><td class="r m">$4K</td></tr>
+        <tr><td>Q4 2023</td><td class="r m">3,763</td><td class="r m">18</td><td class="r m">0.5%</td><td class="r m">$130K</td></tr>
+        <tr><td>Q1 2024</td><td class="r m">5,023</td><td class="r m">16</td><td class="r m">0.3%</td><td class="r m">$106K</td></tr>
+        <tr><td>Q2 2024</td><td class="r m">4,162</td><td class="r m">20</td><td class="r m">0.5%</td><td class="r m">$173K</td></tr>
+        <tr><td>Q3 2024</td><td class="r m">4,218</td><td class="r m">19</td><td class="r m">0.5%</td><td class="r m">$189K</td></tr>
+        <tr><td>Q4 2024</td><td class="r m">5,059</td><td class="r m">19</td><td class="r m">0.4%</td><td class="r m">$295K</td></tr>
+        <tr><td>Q1 2025</td><td class="r m">6,969</td><td class="r m">38</td><td class="r m">0.5%</td><td class="r m">$309K</td></tr>
+        <tr><td>Q2 2025</td><td class="r m">4,923</td><td class="r m">32</td><td class="r m">0.7%</td><td class="r m">$152K</td></tr>
+        <tr><td>Q3 2025</td><td class="r m">5,954</td><td class="r m">45</td><td class="r m">0.8%</td><td class="r m">$265K</td></tr>
+        <tr class="feat"><td>Q4 2025</td><td class="r m">5,957</td><td class="r ba">72</td><td class="r ba">1.2%</td><td class="r ba">$584K</td></tr>
+      </table>
+    </div>
+  </div>
+</div>
+
+</main>
+</div>
+
+<script>
+const TITLES={'overview':'01 — Overview','tiers':'02 — Brand Tiers','activation':'03 — Pre/Post Activation','branddirect':'04 — Brand Direct Depth','influenced':'05 — Influenced GAS','scorecards':'06 — Integration Scorecards','churn':'07 — Churn Signal'};
+
+function nav(id, el) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.sb-item').forEach(b => b.classList.remove('active'));
+  document.getElementById('p-' + id).classList.add('active');
+  el.classList.add('active');
+  document.getElementById('tbtitle').textContent = TITLES[id];
+  window.scrollTo(0, 0);
+}
+
+function showInt(id, el) {
+  document.querySelectorAll('.int-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.int-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('ip-' + id).classList.add('active');
+  el.classList.add('active');
+}
+
+const HELP_DATA = {"gas": {"title": "Total GAS (Gross Ad Spend)", "body": "GAS stands for Gross Ad Spend — the total dollar amount spent by advertisers through StackAdapt's platform in a given period.\n\nThink of it as total revenue from advertising activity. When we say \"Q4 2025 GAS is $282M\", it means advertisers spent $282 million running campaigns on StackAdapt in that quarter.\n\nGAS is the primary measure of platform size and growth. Every other metric in this dashboard is either a subset of GAS or expressed as a % of GAS.", "tip": "Higher GAS = more advertiser activity on the platform."}, "int-rev": {"title": "Integration Revenue", "body": "Integration Revenue is the portion of total GAS that flowed through one of our alliance integrations — Hubspot, Shopify, Snowflake, or Klaviyo.\n\nWhen a brand uses the Shopify integration, their campaigns are managed through Shopify's ecosystem. The revenue from those campaigns is \"integration revenue.\"\n\nThis is the direct, attributable contribution of alliances to platform spend. It is a subset of total GAS, not additional revenue on top of it.", "tip": "The figure shown is gross and pre-deduplication — some brands use multiple integrations, so the same dollar may appear in more than one integration total."}, "influenced-gas": {"title": "Alliance-Influenced GAS", "body": "Alliance-Influenced GAS is the total GAS from ALL brands at companies using at least one integration — not just the spend that flows through integrations.\n\nExample: A company has 10 brands. One uses Shopify and spends $50K through it. But the whole company spends $500K on StackAdapt. Their influenced GAS is $500K, even though only $50K is direct integration revenue.\n\nWhy it matters: It shows how much platform spend is inside companies that already have integration relationships. The gap between influenced GAS (15.2%) and direct integration revenue (4.6%) is the expansion opportunity.", "tip": "Influenced GAS is always larger than direct integration revenue. The gap between them is the untapped opportunity."}, "attach-rate": {"title": "Company Attach Rate", "body": "Attach Rate = the percentage of active companies using at least one integration.\n\nFormula: Attached companies divided by total active companies, times 100.\n\n\"Active\" means the company had any ad spend on StackAdapt in the quarter. 7.3% means roughly 7 out of every 100 spending companies use an integration. The other 93 are potential adoption targets.\n\nThere are two versions tracked here:\n- Company attach rate: is this Salesforce account attached? (7.3%)\n- Brand attach rate: much lower (1.1%) because most brands belong to agencies running hundreds of client brands.", "tip": "Even a small increase in attach rate is material. Going from 7% to 10% would add significant integration revenue given how attached companies tend to expand spend."}, "nrr": {"title": "NRR — Net Revenue Retention", "body": "NRR measures how much a cohort of customers spends this period compared to what they spent last period.\n\nFormula: Revenue from retained customers this period, divided by total revenue from those same customers last period, times 100.\n\nNRR above 100% = retained customers are spending MORE than before — expansion outpaces any reductions.\nNRR below 100% = retained customers are spending less on average.\n\n115.8% means: for every $100 these companies spent last quarter, they now spend $115.80 — from retained customers alone, before counting new ones.\n\nThis is one of the most important SaaS health metrics.", "tip": "NRR only counts companies active in BOTH periods. New customers and churned customers are excluded from the calculation."}, "logo-ret": {"title": "Logo Retention (Customer Retention Rate)", "body": "Logo Retention = what % of companies using integrations last period are still active this period.\n\nFormula: Companies active in both periods, divided by companies active last period, times 100.\n\n74.9% means: of 185 integration-active companies in Q3, 143 were still active in Q4. The remaining 42 are counted as churned.\n\n\"Logo\" is industry shorthand for a customer account regardless of spend size. You retain a logo even if their spend drops. You lose a logo when they stop using integrations entirely.", "tip": "Logo retention and NRR tell different stories. High logo retention + high NRR = healthy expansion. High logo retention + low NRR = customers staying but spending less, which is a creeping risk."}, "pp-lift": {"title": "Post-Activation GAS Lift", "body": "This measures whether companies actually spend more after adopting an integration — and it controls for selection bias.\n\nMethod: For each brand, we compare their average quarterly GAS in the 2 quarters BEFORE their first integration quarter vs the 2 quarters AFTER. Same brand, compared to itself.\n\nThis is stronger than simply comparing users vs non-users. A skeptic could argue that high-growth companies just happen to adopt integrations. By looking at the same brands before and after, we isolate the activation effect.\n\n+30.8% median lift means the typical brand spends 30.8% more per quarter after activating.\n61% of brands grew means in 6 out of 10 cases, spend increased post-activation.", "tip": "The Mid tier ($50K–$200K brands) shows the most consistent effect: 70% of brands grew after activation. This is likely the sweet spot where integrations add the most incremental value."}, "bd-alliances-pct": {"title": "Brand Direct Alliances %", "body": "The share of total GAS from Brand Direct companies that flows through integrations.\n\nBrand Direct = advertisers who buy directly from StackAdapt, not through an agency. They have \"Brand\" as their Salesforce Account Type.\n\n10.8% means: for every $100 Brand Direct companies spend on StackAdapt, about $10.80 goes through an integration.\n\nThis is much higher than Agency/Other (2.38%) because Brand Direct companies tend to connect their own tech stack directly to SA, and Enterprise Brand Direct brands run very high integration depth.", "tip": "Brand Direct and Agency require different growth strategies. Brand Direct: deepen relationships and expand to unattached brands. Agency: increase penetration — most agencies currently have zero integration brands."}, "heatmap": {"title": "How to read the Attach Rate Heatmap", "body": "The heatmap shows attach rate across two dimensions: company type (rows) and brand size tier (columns).\n\nDarker color = higher attach rate. Each cell shows the attach % in large text and the raw fraction (attached out of total) in small text below.\n\nSize tiers are based on quarterly GAS:\n- Micro: under $10K per quarter\n- Small: $10K to $50K\n- Mid: $50K to $200K\n- Large: $200K to $500K\n- Enterprise: over $500K\n\nThe star on Enterprise Brand Direct highlights the most important finding: 4 out of 19 Enterprise BD brands are attached (21.1%), and those 4 generate $5.1M in integration revenue.", "tip": "Read across a row to see how attach rate changes with brand size. The clear upward pattern for Brand Direct is the core finding of this section."}, "wallet-share": {"title": "Wallet Share % vs Portfolio %", "body": "These two metrics answer different questions:\n\nWALLET SHARE = Integration revenue divided by GAS of ALL brands in the segment.\nAnswers: Of everything companies in this tier spend on StackAdapt, how much goes through integrations? Will always be a small number because most brands are not attached.\n\nPORTFOLIO % = Integration revenue divided by GAS of ATTACHED brands only.\nAnswers: For brands that DO use integrations, how central is it to their SA activity? This is consistently 50 to 80% — when brands adopt integrations, they use them heavily.\n\nThe gap between wallet share and portfolio % is the key insight: penetration is low, but depth is high.", "tip": "A high portfolio % with a low wallet share means the product works well for adopters — the growth challenge is getting more brands to try it in the first place."}, "prepost": {"title": "How to read the Pre/Post table", "body": "This table compares each brand's spending BEFORE vs AFTER adopting their first integration.\n\nFor each brand:\n1. Find the quarter they first appear in any integration file (their activation quarter)\n2. Calculate average quarterly GAS in the 2 quarters before that\n3. Calculate average quarterly GAS in the 2 quarters after\n4. Compute the percentage change\n\nMedian delta % = the middle value when all changes are ranked. More robust than average, which gets skewed by outliers.\n\n% Grew = share of brands where post-activation GAS was higher than pre-activation GAS.\n\n164 brands had valid windows — enough history before AND after activation to make the comparison.", "tip": "Only brands with at least 2 quarters of data before activation AND 2 quarters after are included. Very recent activations (not enough post-data) are excluded."}, "any-all": {"title": "Any-Brand vs All-Brand Attach Rate", "body": "For companies with multiple brands, two attach rates are tracked:\n\nANY-BRAND: The company has at least 1 brand using an integration. Broader measure — a company with 10 brands where 1 is attached counts as \"attached.\"\n\nALL-BRAND: Every single brand at the company uses an integration. Much stricter — same company only counts if all 10 brands are attached.\n\nThe gap reveals cross-sell opportunity. 15 multi-brand companies have some brands attached but not all. Those partially-attached companies average 70.9% brand coverage — one team already uses the integration, the others just need activation.", "tip": "Use any-brand as the headline attach rate for executive reporting. Use all-brand for measuring full portfolio penetration goals."}, "influenced-chart": {"title": "How to read the Influenced GAS chart", "body": "Two lines, both shown as percentage of total platform GAS:\n\nAMBER LINE — Alliance-Influenced GAS %\nShare of total SA GAS coming from companies using at least one integration. Includes ALL their SA spending, not just what flows through integrations.\n\nBLUE LINE — Direct Integration Revenue %\nShare of total SA GAS that actually flows through integrations.\n\nThe gap between the lines is the opportunity: companies are already spending on StackAdapt (captured by the amber line) but most of that spend does not run through integrations (the blue line is much lower).\n\nThe amber line growing from 3.1% to 15.2% over 10 quarters shows integration-using companies becoming a larger slice of the total SA customer base.", "tip": "If the blue line grows faster than the amber line, attached companies are routing more of their existing SA spend through integrations. That is the expansion motion to optimize for."}, "scorecard-nrr": {"title": "NRR Proxy (per-integration scorecard)", "body": "In the integration scorecards, NRR Proxy is calculated slightly differently from the main NRR:\n\nNRR Proxy = Revenue from brands active in BOTH this quarter and last quarter, divided by total revenue from ALL active brands last quarter, times 100.\n\nIt is called a proxy because it is computed at the brand-within-integration level, not at the company level across all integrations.\n\nValues above 100% mean retained brands are spending more than all brands did last quarter.\nValues below 100% mean retained brands are spending less than the prior cohort total.\n\nShopify Q2 2025 NRR of 254% reflects a few large brands that ramped up quickly — it normalizes as the cohort matures.", "tip": "Look at NRR Proxy and Logo Retention together. Snowflake has high logo retention (88.9%) plus high NRR (155%) — the best combination. Shopify has high revenue but declining logo retention, which needs monitoring."}, "churn-signal": {"title": "How to read the Churn Signal", "body": "This tracks a specific early warning pattern: brands with prior integration activity that then stopped spending on StackAdapt entirely.\n\nCalculation per quarter:\n1. Find brands with any GAS in quarter N-1 but zero GAS in quarter N — these are churned brands\n2. Of those churned brands, count how many had integration activity in N-2 or N-1\n3. Those are the integration-then-churned brands\n\nThe key question: does integration spend drop before a brand churns? If yes, declining integration spend is an early warning signal a CSM can act on.\n\nAbout half of integration-then-churned brands showed a drop in integration spend the quarter before churning — confirming the signal is real and operationalizable.", "tip": "The signal is small in absolute terms (72 brands in Q4 2025 out of roughly 6,000 total churners) but is growing as the attached base grows. The value is catching high-value accounts early."}};
+
+function openHelp(id) {
+  const h = HELP_DATA[id];
+  if (!h) { console.warn('No help entry for:', id); return; }
+  document.getElementById('hd-tag').textContent = id.replace(/-/g, ' ');
+  document.getElementById('hd-title').textContent = h.title;
+  document.getElementById('hd-body').textContent = h.body;
+  document.getElementById('hd-tip-text').textContent = h.tip;
+  document.getElementById('help-overlay').classList.add('open');
+  document.getElementById('help-drawer').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeHelp() {
+  document.getElementById('help-overlay').classList.remove('open');
+  document.getElementById('help-drawer').classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') closeHelp();
+});
+
+</script>
+
+<div class="help-overlay" id="help-overlay" onclick="closeHelp()"></div>
+<div class="help-drawer" id="help-drawer">
+  <div class="help-drawer-top">
+    <div>
+      <div class="help-tag" id="hd-tag"></div>
+      <div class="help-drawer-title" id="hd-title"></div>
+    </div>
+    <button class="help-close" onclick="closeHelp()">✕</button>
+  </div>
+  <div class="help-drawer-body">
+    <p id="hd-body"></p>
+    <div class="help-tip">
+      <div class="help-tip-label">Quick tip</div>
+      <div class="help-tip-text" id="hd-tip-text"></div>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>
